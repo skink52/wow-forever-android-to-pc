@@ -1,6 +1,7 @@
 # Builds the PC-streaming fork and publishes it as the latest release, which the in-app updater follows.
-# Signed with signing/pc-fork.jks, a key committed on purpose so every build can update the last one without
-# repository secrets. It only has to be stable, not secret, for a personal sideloaded build.
+# Signed with the key in the repository's Actions secrets (same names as release.yml), so every build can update the
+# last one. Without those secrets it signs with a new throwaway key each run: installs work, but each new build then
+# needs the previous one uninstalled first.
 name: PC fork build
 
 on:
@@ -62,11 +63,24 @@ jobs:
             app/src/main/assets/wow-session-bridge.exe
 
       - name: Set up signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           mkdir -p app/keystores
-          cp signing/pc-fork.jks app/keystores/release.jks
-          printf 'storeFile=keystores/release.jks\nstorePassword=wow2pc-fork\nkeyAlias=wow2pc\nkeyPassword=wow2pc-fork\n' > app/keystores/keystore.properties
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > app/keystores/release.jks
+          else
+            echo "::warning::No signing secrets set: signing with a throwaway key. Uninstall the previous build before installing this one."
+            STORE_PASSWORD=$(openssl rand -hex 16); KEY_PASSWORD=$STORE_PASSWORD; KEY_ALIAS=throwaway
+            keytool -genkeypair -keystore app/keystores/release.jks -storetype PKCS12 -storepass "$STORE_PASSWORD" \
+              -keypass "$KEY_PASSWORD" -alias "$KEY_ALIAS" -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=WoW Forever PC fork" > /dev/null
+          fi
+          printf 'storeFile=keystores/release.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > app/keystores/keystore.properties
 
       - name: Test
         run: ./gradlew --no-daemon :app:testModernDebugUnitTest --tests 'app.gamenative.ui.screen.wow.*'
@@ -75,6 +89,10 @@ jobs:
         run: |
           ./gradlew --no-daemon :app:assembleModernRelease
           cp app/build/outputs/apk/modern/release/app-modern-release.apk WoW-Forever.apk
+
+      - name: Remove signing files
+        if: always()
+        run: rm -rf app/keystores/release.jks app/keystores/keystore.properties
 
       - name: Publish
         env:
