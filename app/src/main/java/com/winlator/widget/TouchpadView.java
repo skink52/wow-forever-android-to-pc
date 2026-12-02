@@ -2257,6 +2257,26 @@ public class TouchpadView extends View implements View.OnCapturedPointerListener
         }
     }
 
+    /**
+     * A mouse whose pointer isn't captured (yet), e.g. the wow2pc stream's virtual mouse in PC mode: follows its
+     * absolute position, and takes its buttons and wheel, so right click isn't lost or turned into Back.
+     */
+    public boolean onUncapturedMouseEvent(MotionEvent event) {
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_HOVER_MOVE: {
+                float[] p = XForm.transformPoint(xform, event.getX(), event.getY());
+                xServer.injectPointerMove((int) p[0], (int) p[1]);
+                return true;
+            }
+            case MotionEvent.ACTION_BUTTON_PRESS:
+            case MotionEvent.ACTION_BUTTON_RELEASE:
+            case MotionEvent.ACTION_SCROLL:
+                return onExternalMouseEvent(event);
+            default:
+                return false;
+        }
+    }
+
     public boolean onExternalMouseEvent(MotionEvent event) {
         boolean handled = false;
         if (event.isFromSource(InputDevice.SOURCE_MOUSE)) {

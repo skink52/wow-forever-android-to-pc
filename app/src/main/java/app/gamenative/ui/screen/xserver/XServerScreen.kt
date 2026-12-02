@@ -1615,6 +1615,10 @@ fun XServerScreen(
             }
             val event = it.event
             val device = event?.device
+            if (!handled && pcMode && event != null && event.isFromSource(InputDevice.SOURCE_MOUSE) &&
+                PluviaApp.touchpadView?.hasPointerCapture() != true) {
+                handled = PluviaApp.touchpadView?.onUncapturedMouseEvent(event) == true
+            }
             if (!usingScreenMirror && device?.name == "scrcpy") {
                 usingScreenMirror = true
             }
