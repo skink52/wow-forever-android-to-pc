@@ -1,0 +1,85 @@
+# Builds the PC-streaming fork and publishes it as the latest release, which the in-app updater follows.
+# Signed with signing/pc-fork.jks, a key committed on purpose so every build can update the last one without
+# repository secrets. It only has to be stable, not secret, for a personal sideloaded build.
+name: PC fork build
+
+on:
+  push:
+    branches: [main, pc-mode]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pc-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install SDK components
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-36" "build-tools;35.0.0" "ndk;27.3.13750724" "cmake;3.22.1" > /dev/null
+
+      - name: Version
+        id: v
+        run: |
+          base=$(sed -n 's/^ *versionName = "\([0-9.]*\).*"/\1/p' app/build.gradle.kts)
+          version="$base.${{ github.run_number }}"
+          sed -i "s/^\( *versionName = \)\".*\"/\1\"$version\"/" app/build.gradle.kts
+          sed -i "s/^\( *versionCode = \).*/\1$((10000 + ${{ github.run_number }}))/" app/build.gradle.kts
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch bundled components
+        run: tools/fetch_components.sh
+
+      - name: Remove 32-bit Windows files from Proton
+        run: |
+          command -v zstd > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq zstd > /dev/null; }
+          python3 tools/trim_proton_i386.py app/src/main/assets/bundled_components/proton-11.0-90624-arm64ec.wcp
+
+      - name: Build the browser-login helper
+        if: hashFiles('tools/wow-session-bridge/build.sh') != ''
+        env:
+          LLVM_MINGW: llvm-mingw-20261104-ucrt-ubuntu-22.04-x86_64
+          LLVM_MINGW_SHA256: 919380403de87dca3c581c2053230cd298af5e891286628ba0613b7fed370926
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/llvm-mingw.tar.xz" \
+            "https://github.com/mstorsjo/llvm-mingw/releases/download/20261104/$LLVM_MINGW.tar.xz"
+          echo "$LLVM_MINGW_SHA256  $RUNNER_TEMP/llvm-mingw.tar.xz" | sha256sum -c -
+          tar -xJf "$RUNNER_TEMP/llvm-mingw.tar.xz" -C "$RUNNER_TEMP"
+          sh tools/wow-session-bridge/build.sh "$RUNNER_TEMP/$LLVM_MINGW/bin/aarch64-w64-mingw32-clang" \
+            app/src/main/assets/wow-session-bridge.exe
+
+      - name: Set up signing
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          mkdir -p app/keystores
+          cp signing/pc-fork.jks app/keystores/release.jks
+          printf 'storeFile=keystores/release.jks\nstorePassword=wow2pc-fork\nkeyAlias=wow2pc\nkeyPassword=wow2pc-fork\n' > app/keystores/keystore.properties
+
+      - name: Test
+        run: ./gradlew --no-daemon :app:testModernDebugUnitTest --tests 'app.gamenative.ui.screen.wow.*'
+
+      - name: Build
+        run: |
+          ./gradlew --no-daemon :app:assembleModernRelease
+          cp app/build/outputs/apk/modern/release/app-modern-release.apk WoW-Forever.apk
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${{ steps.v.outputs.version }}" WoW-Forever.apk --target "$(git rev-parse HEAD)" \
+            --title "WoW Forever PC fork ${{ steps.v.outputs.version }}" --latest \
+            --notes "PC mode for streaming to a PC with wow2pc (https://skink52.github.io/wowandroid2pc/). Built from $(git rev-parse --short HEAD)."

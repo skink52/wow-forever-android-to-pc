@@ -578,6 +578,7 @@ fun XServerScreen(
     var hasInternalTouchpad by remember { mutableStateOf(false) }
     var hasUpdatedScreenGamepad by remember { mutableStateOf(false) }
     var isPerformanceHudEnabled by remember { mutableStateOf(PrefManager.showFps) }
+    val pcMode = remember { app.gamenative.ui.screen.wow.PcMode.isActive(context) }
     val shouldTrackDisplayedFrames = remember { AtomicBoolean(false) }
     var detectedMaxRefreshRateHz by remember { mutableIntStateOf(detectMaxRefreshRateHz(context, null)) }
     var fpsLimiterEnabled by rememberSaveable(container.id) { mutableStateOf(initialFpsLimiterEnabled(container)) }
@@ -2521,6 +2522,7 @@ fun XServerScreen(
                         // 3. Else if physical mouse/keyboard detected → hide
                         // 4. Else → show
                         val shouldShowControls = when {
+                            pcMode -> false
                             container.isTouchscreenMode -> false
                             hasPhysicalController -> false
                             hasPhysicalKeyboard || hasPhysicalMouse -> false
@@ -2545,7 +2547,7 @@ fun XServerScreen(
             frameRating?.setVisibility(View.GONE)
             xServerView.renderer.setFrameRating(frameRating)
 
-            if (isPerformanceHudEnabled) {
+            if (isPerformanceHudEnabled && !pcMode) {
                 frameLayout.post {
                     updatePerformanceHud(true)
                 }
