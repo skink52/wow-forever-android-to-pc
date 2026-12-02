@@ -1014,7 +1014,8 @@ fun XServerScreen(
         controllerSlotStatusVersion++
         xServerView?.getxServer()?.winHandler?.refreshControllerMappingsForHotplug()
 
-        if (!usingScreenMirror &&
+        // PC mode never shows on-screen controls, and must keep the (virtual USB) mouse captured.
+        if (!pcMode && !usingScreenMirror &&
             !hasInternalTouchpad && !hasPhysicalMouse && !hasPhysicalKeyboard && !hasPhysicalController &&
             !container.isTouchscreenMode) {
             val manager = PluviaApp.inputControlsManager
@@ -1292,7 +1293,7 @@ fun XServerScreen(
 
                     // Re-evaluate whether to show on-screen controls
                     // (same logic as scanForExternalDevices startup path)
-                    if (!hasPhysicalController && !hasPhysicalKeyboard &&
+                    if (!pcMode && !hasPhysicalController && !hasPhysicalKeyboard &&
                         !hasPhysicalMouse && !hasInternalTouchpad) {
                         val manager = PluviaApp.inputControlsManager
                         val profiles = manager?.getProfiles(false) ?: listOf()
