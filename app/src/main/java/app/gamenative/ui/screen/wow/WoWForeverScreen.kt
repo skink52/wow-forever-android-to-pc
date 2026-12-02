@@ -1399,7 +1399,10 @@ internal fun ensureGameConfig(root: File, screenSize: String, region: GameRegion
     }
 
     val forced = mapOf("gxApi" to CONFIG_DEFAULTS.getValue("gxApi"), "portal" to "\"${portalFor(region, root)}\"") +
-        RESOLUTION_KEYS.associateWith { "\"$screenSize\"" }
+        RESOLUTION_KEYS.associateWith { "\"$screenSize\"" } +
+        // Action bars, keybinds, macros and settings come from Blizzard's servers, so the phone matches the player's
+        // PC install without copying anything. Forced on in case a config copied from elsewhere turned syncing off.
+        SYNC_KEYS.associateWith { "\"1\"" }
     val forcedLines = forced.map { (key, value) -> "SET $key $value" }
     val original = configWtf.readLines()
     if (!original.containsAll(forcedLines)) {
@@ -1416,6 +1419,8 @@ private fun portalFor(region: GameRegion?, root: File): String? {
 }
 
 private val RESOLUTION_KEYS = listOf("gxFullscreenResolution", "gxWindowedResolution")
+
+private val SYNC_KEYS = listOf("synchronizeSettings", "synchronizeConfig", "synchronizeBindings", "synchronizeMacros")
 
 private const val CONFIG_WTF = "$FLAVOR_DIR/WTF/Config.wtf"
 

@@ -54,4 +54,14 @@ class GameConfigTest {
             configWtf(root).readLines().filter { it.contains("Resolution ") },
         )
     }
+
+    @Test
+    fun serverSync_alwaysOn() {
+        val root = install("us", "SET synchronizeBindings \"0\"\n")
+        ensureGameConfig(root, "1920x1080", null)
+        assertEquals(
+            listOf("SET synchronizeBindings \"1\"", "SET synchronizeConfig \"1\"", "SET synchronizeMacros \"1\"", "SET synchronizeSettings \"1\""),
+            configWtf(root).readLines().filter { it.startsWith("SET synchronize") }.sorted(),
+        )
+    }
 }
