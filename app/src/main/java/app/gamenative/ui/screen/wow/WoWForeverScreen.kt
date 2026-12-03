@@ -1274,6 +1274,8 @@ private fun prepareLaunch(context: Context, gameRoot: File, gpu: GpuProfile, scr
         throw e
     }
 
+    BundledAddons.install(context, gameRoot, onStatus)
+
     val arm64Exe = File(gameRoot, "$FLAVOR_DIR/$EXE_NAME")
     if (!arm64Exe.exists()) {
         try {
@@ -1402,7 +1404,9 @@ internal fun ensureGameConfig(root: File, screenSize: String, region: GameRegion
         RESOLUTION_KEYS.associateWith { "\"$screenSize\"" } +
         // Action bars, keybinds, macros and settings come from Blizzard's servers, so the phone matches the player's
         // PC install without copying anything. Forced on in case a config copied from elsewhere turned syncing off.
-        SYNC_KEYS.associateWith { "\"1\"" }
+        SYNC_KEYS.associateWith { "\"1\"" } +
+        // Loads add-ons whose .toc names another client version, e.g. Questie on this client.
+        mapOf("checkAddonVersion" to "\"0\"")
     val forcedLines = forced.map { (key, value) -> "SET $key $value" }
     val original = configWtf.readLines()
     if (!original.containsAll(forcedLines)) {
