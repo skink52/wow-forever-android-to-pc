@@ -46,7 +46,7 @@ internal object BundledAddons {
         )
     }
 
-    /** Installs Questie from its latest GitHub release, and again whenever a newer one is out. */
+    /** Installs Questie from its latest GitHub release (it ships a Questie_Forever.toc), and again whenever a newer one is out. */
     private fun updateQuestie(addonsDir: File, onStatus: (String) -> Unit) {
         val release = get(QUESTIE_RELEASES) { JSONObject(it.string()) }
         val tag = release.getString("tag_name")
