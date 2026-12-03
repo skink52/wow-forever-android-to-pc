@@ -22,6 +22,7 @@ internal object BundledAddons {
         "Questie/Questie" to "Questie", // ships Questie_Forever.toc
         "Questie/QuestieDB" to "QuestieDB", // Questie's quest database, required since Questie 12
         "dkjulius-bash/questie-forever-fixes" to "QuestieForeverFixes", // fills gaps in QuestieDB for WoW Forever
+        "LegendaryB/Cubby" to "Cubby", // all bags in one window with search and auto-sorted groups (Interface 16001)
     )
 
     fun install(context: Context, gameRoot: File, onStatus: (String) -> Unit) {
