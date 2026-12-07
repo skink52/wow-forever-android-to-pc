@@ -985,6 +985,13 @@ fun XServerScreen(
                 val view = PluviaApp.touchpadView
                 if (view != null) {
                     view.requestFocus()
+                    // PC mode: hand each mouse report to the game as it arrives instead of once per display frame.
+                    // The wow2pc page paces them, so this doesn't flood the UI thread.
+                    if (pcMode && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                        view.requestUnbufferedDispatch(
+                            android.view.InputDevice.SOURCE_CLASS_POINTER or android.view.InputDevice.SOURCE_CLASS_TRACKBALL,
+                        )
+                    }
                     view.requestPointerCapture()
                 }
             }, 100)

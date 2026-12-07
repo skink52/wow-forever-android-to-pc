@@ -50,6 +50,12 @@ public class DXVKHelper {
             content = content + "d3d11.constantBufferRangeCheck = \"True\"\n";
         }
 
+        // PC mode (streamed to a PC, played with its mouse): don't let the game render frames ahead of the screen.
+        // Every queued frame shows the player's input one frame later; the default queue is 3.
+        if (app.gamenative.ui.screen.wow.PcMode.INSTANCE.isActive(context)) {
+            content += "dxgi.maxFrameLatency = 1\n";
+        }
+
         String async = config.get("async");
         if (!async.isEmpty() && !async.equals("0"))
             envVars.put("DXVK_ASYNC", "1");
