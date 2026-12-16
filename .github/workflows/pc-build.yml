@@ -100,4 +100,4 @@ jobs:
         run: |
           gh release create "v${{ steps.v.outputs.version }}" WoW-Forever.apk --target "$(git rev-parse HEAD)" \
             --title "WoW Forever PC fork ${{ steps.v.outputs.version }}" --latest \
-            --notes "PC mode for streaming to a PC with wow2pc (https://skink52.github.io/wowandroid2pc/). Built from $(git rev-parse --short HEAD)."
+            --notes "$(cat .github/release-notes.md; printf '\n\nBuilt from %s.' "$(git rev-parse --short HEAD)")"
